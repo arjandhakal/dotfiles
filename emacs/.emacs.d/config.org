@@ -25,6 +25,7 @@ M-x all-the-icons-install-fonts
 #+begin_example
 ghcup install ghc recommended && ghcup install hls recommended  # Haskell
 brew install clojure/tools/clojure leiningen    # Clojure
+brew install clojure-lsp                       # Clojure language server
 brew install guile                               # Scheme / SICP
 brew install --cask racket                       # Racket
 brew install openjdk                             # Java
@@ -500,16 +501,39 @@ Shared setup for Lisp-family languages.
 
 ** Clojure
 
+Start =clojure-lsp= when a Clojure, ClojureScript, ClojureDart, Babashka,
+or EDN file becomes visible. CIDER handles the REPL; xref prefers LSP
+when it is attached.
+
 #+begin_src emacs-lisp
 (use-package clojure-mode
-  :mode ("\\.edn\\'" . clojure-mode))
+  :mode (("\\.edn\\'" . clojure-mode)
+         ("\\.bb\\'" . clojure-mode))
+  ;; These file modes inherit clojure-mode-hook. Run only once per buffer.
+  :hook (clojure-mode . arjan/clojure-lsp-deferred)
+  :preface
+  (defun arjan/clojure-lsp-deferred ()
+    "Start LSP for file buffers in supported Clojure modes."
+    (when (and buffer-file-name
+               (memq major-mode '(clojure-mode clojurescript-mode clojurec-mode
+                                  clojuredart-mode edn-mode)))
+      (lsp-deferred))))
+
+(with-eval-after-load 'lsp-clojure
+  ;; Reuse the built-in client so ClojureDart shares the project workspace.
+  (add-to-list 'lsp-language-id-configuration '(clojuredart-mode . "clojure"))
+  (cl-pushnew 'clojuredart-mode
+              (cl-struct-slot-value 'lsp--client 'major-modes
+                                    (gethash 'clojure-lsp lsp-clients))))
 
 (use-package cider
   :vc (:url "https://github.com/clojure-emacs/cider.git"
        :lisp-dir "lisp"
        :rev "v2.0.0")
   :init
-  (package-activate 'cider))
+  (package-activate 'cider)
+  :custom
+  (cider-xref-fn-depth 90))
 (use-package clomacs)
 #+end_src
 
