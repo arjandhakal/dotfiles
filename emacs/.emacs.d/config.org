@@ -863,6 +863,7 @@ Requires =poppler=: =brew install poppler=.
   (bind-key "g" 'pdf-view-goto-page pdf-view-mode-map)
   :hook
   (pdf-view-mode . (lambda ()
+                     (display-line-numbers-mode -1)
                      (auto-revert-mode)
                      (pdf-view-midnight-minor-mode))))
 #+end_src
