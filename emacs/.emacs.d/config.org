@@ -450,6 +450,27 @@ Auto-install grammars and remap major modes to tree-sitter variants.
 
 ** LSP
 
+On the macOS (NS) build, =url-copy-file= inside a Lisp thread pumps the
+Cocoa event loop off the main thread and deadlocks Emacs (lsp-mode#4746).
+=lsp-download-install= does exactly that when auto-installing a server, so
+off the main thread download with =curl= instead.
+
+#+begin_src emacs-lisp
+(when (eq system-type 'darwin)
+  (defun arjan/url-copy-file-curl (orig url newname &rest args)
+    "Use curl for `url-copy-file' when called from a non-main thread."
+    (if (and (not (eq (current-thread) main-thread))
+             (executable-find "curl"))
+        (let ((exit (call-process "curl" nil nil nil
+                                  "-L" "-s" "-S" "-f" "-o"
+                                  (expand-file-name newname) url)))
+          (unless (zerop exit)
+            (error "curl failed (%d) downloading %s" exit url))
+          t)
+      (apply orig url newname args)))
+  (advice-add 'url-copy-file :around #'arjan/url-copy-file-curl))
+#+end_src
+
 #+begin_src emacs-lisp
 (use-package lsp-mode
   :defer t
