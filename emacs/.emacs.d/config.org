@@ -758,7 +758,12 @@ Modern styling for Org buffers and agenda.
 (use-package org-modern
   :hook
   (org-mode . org-modern-mode)
-  (org-agenda-finalize . org-modern-agenda))
+  (org-agenda-finalize . org-modern-agenda)
+  :custom
+  ;; Avoid the default U+2BC8/U+2BC6 pair, which Iosevka does not contain.
+  (org-modern-fold-stars
+   '(("▶" . "▼") ("▷" . "▽") ("▸" . "▾")
+     ("▹" . "▿") ("▶" . "▼"))))
 
 (defun my-custom-org-mode-settings ()
   "Apply preferred settings for Org mode."
